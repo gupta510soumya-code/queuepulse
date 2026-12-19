@@ -29,3 +29,18 @@ class QueueToken(Base):
             postgresql_where=text("status IN ('waiting', 'called')"),
         ),
     )
+    
+class QueueEvent(Base):
+    __tablename__ = "queue_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_id: Mapped[int] = mapped_column(
+        ForeignKey("queue_tokens.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actor_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    action: Mapped[str] = mapped_column(String(50), nullable=False)  # issued | called | completed | cancelled
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

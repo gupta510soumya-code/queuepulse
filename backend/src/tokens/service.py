@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.queues.models import Queue
-from src.tokens.models import QueueToken
+from src.tokens.models import QueueToken, QueueEvent
 
 
 def issue_token(db: Session, queue_id: int, user_id: int) -> QueueToken:
@@ -47,6 +47,8 @@ def issue_token(db: Session, queue_id: int, user_id: int) -> QueueToken:
         status="waiting",
     )
     db.add(token)
+    db.flush()
+    db.add(QueueEvent(token_id=token.id, actor_user_id=user_id, action="issued"))
 
     try:
         db.commit()
@@ -89,6 +91,7 @@ def cancel_token(db: Session, token_id: int, user_id: int) -> QueueToken:
         )
 
     token.status = "cancelled"
+    db.add(QueueEvent(token_id=token.id, actor_user_id=user_id, action="cancelled"))
     db.commit()
     db.refresh(token)
     return token

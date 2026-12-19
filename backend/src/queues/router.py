@@ -17,7 +17,9 @@ def advance_queue(
     db: Session = Depends(get_db),
     current_operator: User = Depends(require_operator),
 ):
-    result, notification_payload = call_next_token(db, queue_id=queue_id)
+    result, notification_payload = call_next_token(
+    db, queue_id=queue_id, actor_user_id=current_operator.id
+)
 
     if notification_payload:
         background_tasks.add_task(notify_token_called, **notification_payload)

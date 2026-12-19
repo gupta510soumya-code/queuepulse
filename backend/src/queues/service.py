@@ -9,11 +9,14 @@ AVG_MINUTES_PER_TOKEN = 3
 
 from datetime import datetime, timezone
 from fastapi import HTTPException, status
+from src.tokens.models import QueueEvent, QueueToken
 
 from src.auth.models import User
 
 
-def call_next_token(db: Session, queue_id: int) -> tuple[dict, dict | None]:
+def call_next_token(
+    db: Session, queue_id: int, actor_user_id: int
+) -> tuple[dict, dict | None]:
     now = datetime.now(timezone.utc)
 
     queue = (
@@ -39,6 +42,13 @@ def call_next_token(db: Session, queue_id: int) -> tuple[dict, dict | None]:
         current_called.status = "completed"
         current_called.completed_at = now
         completed_number = current_called.token_number
+        db.add(
+            QueueEvent(
+                token_id=current_called.id,
+                actor_user_id=actor_user_id,
+                action="completed",
+            )
+        )
 
     # 2. Pick the next waiting token in sequential order
     next_token = (
@@ -54,6 +64,13 @@ def call_next_token(db: Session, queue_id: int) -> tuple[dict, dict | None]:
         next_token.called_at = now
         queue.current_token_number = next_token.token_number
         message = f"Token #{next_token.token_number} called."
+        db.add(
+            QueueEvent(
+                token_id=next_token.id,
+                actor_user_id=actor_user_id,
+                action="called",
+            )
+        )
 
         passenger = db.get(User, next_token.user_id)
         if passenger:
@@ -77,7 +94,6 @@ def call_next_token(db: Session, queue_id: int) -> tuple[dict, dict | None]:
         "message": message,
     }
     return result, notification_payload
-
 
 def _build_queue_out(db: Session, queue: Queue) -> QueueOut:
     waiting_count = (
