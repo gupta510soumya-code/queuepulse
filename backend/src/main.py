@@ -8,6 +8,8 @@ from src.queues.router import router as queues_router
 from src.tokens.router import router as tokens_router
 from src.tokens.models import QueueToken, QueueEvent  # noqa: F401
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(title="QueuePulse API")
 app.include_router(auth_router)
 app.include_router(queues_router)
@@ -17,3 +19,14 @@ app.include_router(tokens_router)
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
